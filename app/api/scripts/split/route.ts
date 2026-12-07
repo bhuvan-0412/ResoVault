@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { getGroqKey, groqJson } from '@/lib/ai/groq';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 
 interface SplitScriptItem {
@@ -84,7 +85,7 @@ async function llmSplit(rawText: string): Promise<SplitScriptItem[] | null> {
   const anthropicKey = process.env.ANTHROPIC_API_KEY;
   const openaiKey = process.env.OPENAI_API_KEY;
 
-  if (!geminiKey && !anthropicKey && !openaiKey) {
+  if (!getGroqKey() && !geminiKey && !anthropicKey && !openaiKey) {
     return null;
   }
 
@@ -109,6 +110,19 @@ Return ONLY a valid JSON array of objects with the keys:
 - "tags": array of strings
 
 Do not wrap in markdown quotes or add explanation text outside the JSON array.`;
+
+  // 0. Try Groq first (GROQ_API_KEY). Plain text mode, since the reply is a bare array.
+  {
+    const parsed = await groqJson(prompt, { maxTokens: 8192 });
+    const list = Array.isArray(parsed) ? parsed : (parsed as { scripts?: unknown } | null)?.scripts;
+    if (Array.isArray(list) && list.length > 0) {
+      return list.map((item: { title?: string; body?: string; tags?: unknown }, idx: number) => ({
+        title: item.title?.trim() || `Script ${idx + 1}`,
+        body: item.body || '',
+        tags: Array.isArray(item.tags) ? (item.tags as string[]) : ['imported'],
+      }));
+    }
+  }
 
   // 1. Try Gemini
   if (geminiKey) {
@@ -235,7 +249,9 @@ export async function POST(req: Request) {
     }
 
     // Check if any AI key is configured
-    const hasAiKey = Boolean(process.env.GEMINI_API_KEY || process.env.ANTHROPIC_API_KEY || process.env.OPENAI_API_KEY);
+    const hasAiKey = Boolean(
+      getGroqKey() || process.env.GEMINI_API_KEY || process.env.ANTHROPIC_API_KEY || process.env.OPENAI_API_KEY
+    );
 
     let scripts: SplitScriptItem[] | null = null;
     let method: 'llm' | 'heuristic' = 'heuristic';
@@ -259,7 +275,7 @@ export async function POST(req: Request) {
       method = 'heuristic';
       message = hasAiKey
         ? `AI call encountered an issue, so standard heuristic splitting was used (${scripts.length} detected). All exact wording is preserved.`
-        : `No AI key configured (GEMINI_API_KEY). Used smart heuristic splitting (${scripts.length} detected). Exact wording preserved.`;
+        : `No AI key configured (GROQ_API_KEY or GEMINI_API_KEY). Used smart heuristic splitting (${scripts.length} detected). Exact wording preserved.`;
     }
 
     return NextResponse.json({

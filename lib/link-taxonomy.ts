@@ -109,16 +109,33 @@ export function enforceTagRule(tags: readonly string[]): string[] {
   return result;
 }
 
-/** Returns the canonical folder name for a case-insensitive match, otherwise null. */
-export function matchFolder(name: string | undefined | null): string | null {
+/**
+ * The folders a user actually has, described for the AI. Standard folders keep their description;
+ * custom or renamed folders get a generic one. With no list, the 11 standard folders are used.
+ */
+export function resolveFolders(userFolders?: readonly string[] | null): FolderDef[] {
+  const names = (userFolders || []).map((n) => String(n).trim()).filter(Boolean);
+  if (names.length === 0) return [...FOLDERS];
+  const unique = Array.from(new Set(names));
+  return unique.map((name) => {
+    const std = FOLDERS.find((f) => f.name.toLowerCase() === name.toLowerCase());
+    return { name, description: std ? std.description : 'custom folder: pick it when the name fits the link' };
+  });
+}
+
+/** Returns the folder name from `folderNames` that matches case-insensitively, otherwise null. */
+export function matchFolder(
+  name: string | undefined | null,
+  folderNames: readonly string[] = FOLDER_NAMES
+): string | null {
   if (!name) return null;
   const lower = name.trim().toLowerCase();
-  return FOLDER_NAMES.find((f) => f.toLowerCase() === lower) ?? null;
+  return folderNames.find((f) => f.toLowerCase() === lower) ?? null;
 }
 
 /** Prompt block describing the folders and tag rule, shared by every AI categorization call. */
-export function buildTaxonomyPrompt(): string {
-  const folders = FOLDERS.map((f) => `- "${f.name}": ${f.description}`).join('\n');
+export function buildTaxonomyPrompt(folderDefs: readonly FolderDef[] = FOLDERS): string {
+  const folders = folderDefs.map((f) => `- "${f.name}": ${f.description}`).join('\n');
   return `FOLDERS (the "category" MUST be exactly one of these names):
 ${folders}
 
@@ -128,12 +145,17 @@ TAG RULE: every link gets exactly 1 TYPE tag + 1 to 3 TOPIC tags (2-4 tags total
 - Use only tags from these lists. Never use platform tags such as drive, gdocs, gsheets, youtube, linkedin, notion or simplilearn; the site icon already shows the platform.`;
 }
 
-/** True when a fetched page title is empty, a sign-in/error page or otherwise unhelpful. */
-export function isGenericTitle(title: string): boolean {
+/**
+ * True when a fetched page title is empty, a sign-in/error page or otherwise unhelpful.
+ * Pass the link's `url` to also treat the site-name fallback title ("Docs" for docs.google.com,
+ * "Photos", "Linkedin", "GitHub: github.com") as generic.
+ */
+export function isGenericTitle(title: string, url?: string): boolean {
   if (!title || typeof title !== 'string') return true;
   const clean = title.trim();
   const lower = clean.toLowerCase();
   if (clean.length < 3) return true;
+  if (url && isSiteNameTitle(lower, url)) return true;
 
   const genericPatterns = [
     /^google drive:? ?sign[- ]?in.*$/i,
@@ -181,4 +203,17 @@ export function isGenericTitle(title: string): boolean {
     if (pat.test(lower)) return true;
   }
   return false;
+}
+
+/** True when `lowerTitle` is just the site name we fall back to when no real title was found. */
+function isSiteNameTitle(lowerTitle: string, url: string): boolean {
+  let host = '';
+  try {
+    host = new URL(/^https?:\/\//i.test(url) ? url : `https://${url}`).hostname.toLowerCase().replace(/^www\./, '');
+  } catch {
+    return false;
+  }
+  if (!host) return false;
+  const firstLabel = host.split('.')[0];
+  return lowerTitle === firstLabel || lowerTitle === host || lowerTitle === `github: ${host}`;
 }

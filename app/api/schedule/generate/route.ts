@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { groqJson } from '@/lib/ai/groq';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { detectAllScheduleConflicts } from '../conflicts/route';
 import {
@@ -317,6 +318,14 @@ Return valid JSON with this exact schema:
   ]
 }
 `;
+
+  // 0. Try Groq first (GROQ_API_KEY)
+  {
+    const parsed = (await groqJson(prompt, { jsonObject: true })) as { blocks?: unknown } | null;
+    if (parsed && Array.isArray(parsed.blocks)) {
+      return parsed as { blocks: ScheduleBlock[]; summary: string };
+    }
+  }
 
   // 1. Try Gemini
   if (geminiKey) {

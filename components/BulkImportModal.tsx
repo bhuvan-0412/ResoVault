@@ -49,7 +49,7 @@ export const BulkImportModal: React.FC<BulkImportModalProps> = ({
   const [step, setStep] = useState<'input' | 'processing' | 'review'>('input');
   const [rawText, setRawText] = useState('');
   const [apiKey, setApiKey] = useState('');
-  const [provider, setProvider] = useState<'gemini' | 'anthropic' | 'openai' | 'auto'>('auto');
+  const [provider, setProvider] = useState<'groq' | 'gemini' | 'anthropic' | 'openai' | 'auto'>('auto');
   const [showSettings, setShowSettings] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -253,7 +253,7 @@ export const BulkImportModal: React.FC<BulkImportModalProps> = ({
                       type="password"
                       value={apiKey}
                       onChange={(e) => handleSaveApiKey(e.target.value, provider)}
-                      placeholder="Paste Gemini, Anthropic Claude, or OpenAI API key..."
+                      placeholder="Paste a Groq, Gemini, Anthropic Claude, or OpenAI API key..."
                       className="w-full px-3 py-2 bg-zinc-900 text-zinc-100 text-xs rounded-lg border border-zinc-800 focus:border-indigo-500 focus:outline-none"
                     />
                   </div>
@@ -264,6 +264,7 @@ export const BulkImportModal: React.FC<BulkImportModalProps> = ({
                       className="w-full px-3 py-2 bg-zinc-900 text-zinc-100 text-xs rounded-lg border border-zinc-800 focus:border-indigo-500 focus:outline-none"
                     >
                       <option value="auto">Auto Detect Key</option>
+                      <option value="groq">Groq</option>
                       <option value="gemini">Google Gemini</option>
                       <option value="anthropic">Anthropic Claude</option>
                       <option value="openai">OpenAI GPT-4o</option>

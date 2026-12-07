@@ -46,11 +46,17 @@ export const AddEditModal: React.FC<AddEditModalProps> = ({
   const [targetUpdateId, setTargetUpdateId] = useState<string | null>(null);
   const [forceAllowDuplicate, setForceAllowDuplicate] = useState(false);
 
-  // The 11 taxonomy folders first (in fixed order), then any custom folders
-  const folderOptions = React.useMemo(() => {
-    const extras = existingCategories.filter((c) => !FOLDER_NAMES.includes(c)).sort((a, b) => a.localeCompare(b));
-    return [...FOLDER_NAMES, ...extras];
-  }, [existingCategories]);
+  // The user's own folders in their saved order. A standard folder the user deleted or renamed is
+  // not offered, so saving a link cannot recreate it. The 11 standard ones are only a fallback.
+  const folderOptions = React.useMemo(
+    () => (existingCategories.length > 0 ? existingCategories : [...FOLDER_NAMES]),
+    [existingCategories]
+  );
+  // Read when the dialog opens, without resetting the form whenever the folder list refreshes
+  const defaultFolderRef = React.useRef(folderOptions[0]);
+  useEffect(() => {
+    defaultFolderRef.current = folderOptions[0];
+  }, [folderOptions]);
 
   // Detect duplicate URL
   const duplicateMatch = React.useMemo(() => {
@@ -82,8 +88,8 @@ export const AddEditModal: React.FC<AddEditModalProps> = ({
     } else {
       setUrl('');
       setTitle('');
-      // Default to first category if available or Uncategorized
-      setCategory(FOLDER_NAMES[0]);
+      // Default to the user's first folder
+      setCategory(defaultFolderRef.current);
       setIsCreatingNewCategory(false);
       setNewCategoryInput('');
       setTags([]);
@@ -114,8 +120,8 @@ export const AddEditModal: React.FC<AddEditModalProps> = ({
         // needs-review only when the resulting title is generic or empty
         const resultingTitle = appliedFromMeta ? meta.title : title;
         const needsReview = appliedFromMeta
-          ? !meta.isSpecificTitle || isGenericTitle(resultingTitle)
-          : !resultingTitle.trim() || isGenericTitle(resultingTitle);
+          ? !meta.isSpecificTitle || isGenericTitle(resultingTitle, normalized)
+          : !resultingTitle.trim() || isGenericTitle(resultingTitle, normalized);
         setTags((prev) => {
           const without = prev.filter((t) => t !== NEEDS_REVIEW_TAG);
           return needsReview ? [...without, NEEDS_REVIEW_TAG] : without;
@@ -166,7 +172,7 @@ export const AddEditModal: React.FC<AddEditModalProps> = ({
   // Editing the title clears needs-review once the title is no longer generic
   const handleTitleChange = (value: string) => {
     setTitle(value);
-    if (value.trim() && !isGenericTitle(value)) {
+    if (value.trim() && !isGenericTitle(value, url)) {
       setTags((prev) => (prev.includes(NEEDS_REVIEW_TAG) ? prev.filter((t) => t !== NEEDS_REVIEW_TAG) : prev));
     }
   };
@@ -197,10 +203,11 @@ export const AddEditModal: React.FC<AddEditModalProps> = ({
     let finalTitle = title.trim();
     let currentTags = [...tags];
 
-    // A title the user supplied decides needs-review on its own
+    // A title the user supplied decides needs-review on its own. The site-name fallback
+    // ("Docs", "Photos", ...) still counts as generic, so those links stay flagged.
     if (finalTitle) {
       currentTags = currentTags.filter((t) => t !== NEEDS_REVIEW_TAG);
-      if (isGenericTitle(finalTitle)) currentTags.push(NEEDS_REVIEW_TAG);
+      if (isGenericTitle(finalTitle, normalized)) currentTags.push(NEEDS_REVIEW_TAG);
     }
 
     // If title is missing, automatically extract it instead of requiring manual entry

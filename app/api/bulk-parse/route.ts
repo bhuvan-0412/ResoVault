@@ -1,7 +1,11 @@
 import { NextResponse } from 'next/server';
+import { getGroqKey, groqJson, looksLikeGroqKey } from '@/lib/ai/groq';
 import { getDomain, getDomainType } from '@/lib/utils';
 import {
+  FOLDER_NAMES,
+  FolderDef,
   NEEDS_REVIEW_TAG,
+  resolveFolders,
   TopicTag,
   TypeTag,
   buildTaxonomyPrompt,
@@ -14,9 +18,9 @@ import {
 
 interface BulkParseRequest {
   rawText: string;
-  existingCategories?: string[]; // ignored: folders come from the fixed taxonomy
+  existingCategories?: string[]; // the user's current folders; links are only filed into these
   apiKey?: string;
-  provider?: 'gemini' | 'anthropic' | 'openai' | 'auto';
+  provider?: 'groq' | 'gemini' | 'anthropic' | 'openai' | 'auto';
 }
 
 interface ParsedResultItem {
@@ -243,7 +247,10 @@ function detectFolder(url: string, text: string, typeTag: TypeTag): string {
   return 'Content';
 }
 
-function ruleBasedCategorize(item: { url: string; title: string; description: string }): ParsedResultItem {
+function ruleBasedCategorize(
+  item: { url: string; title: string; description: string },
+  folderNames: readonly string[] = FOLDER_NAMES
+): ParsedResultItem {
   const domain = getDomain(item.url);
   const domainType = getDomainType(item.url);
   const text = `${item.url} ${item.title || ''} ${item.description || ''}`.toLowerCase();
@@ -263,14 +270,16 @@ function ruleBasedCategorize(item: { url: string; title: string; description: st
 
   // Tag rule: exactly 1 type tag + 1-3 topic tags
   const typeTag = detectTypeTag(item.url, text);
-  const folder = detectFolder(item.url, text, typeTag);
+  const detected = detectFolder(item.url, text, typeTag);
+  // Only file into a folder the user still has; a deleted or renamed standard folder is not recreated
+  const folder = matchFolder(detected, folderNames) ?? folderNames[0] ?? detected;
   const tags: string[] = [typeTag];
   for (const [re, topic] of TOPIC_RULES) {
     if (tags.length >= 4) break;
     if (re.test(text) && !tags.includes(topic)) tags.push(topic);
   }
   if (tags.length === 1) {
-    const fallbackTopic = typeTag === 'repo' ? 'coding' : DEFAULT_TOPIC_BY_FOLDER[folder];
+    const fallbackTopic = typeTag === 'repo' ? 'coding' : DEFAULT_TOPIC_BY_FOLDER[detected];
     if (fallbackTopic) tags.push(fallbackTopic);
   }
 
@@ -286,13 +295,14 @@ function ruleBasedCategorize(item: { url: string; title: string; description: st
   };
 }
 
-// Force AI output onto the fixed folders and the 1 type + 1-3 topic tag rule
+// Force AI output onto the user's folders and the 1 type + 1-3 topic tag rule
 function applyTaxonomy(
   item: ParsedResultItem,
-  meta: { url: string; title: string; description: string }
+  meta: { url: string; title: string; description: string },
+  folderNames: readonly string[]
 ): ParsedResultItem {
-  const rule = ruleBasedCategorize(meta);
-  const category = matchFolder(item.category) ?? rule.category;
+  const rule = ruleBasedCategorize(meta, folderNames);
+  const category = matchFolder(item.category, folderNames) ?? rule.category;
 
   let tags = enforceTagRule(Array.isArray(item.tags) ? item.tags : []);
   const hasType = tags.some((t) => isTypeTag(t));
@@ -312,14 +322,15 @@ function applyTaxonomy(
 // LLM Categorization call (Supports Gemini, Claude, OpenAI)
 async function llmCategorize(
   metadataItems: { url: string; title: string; description: string }[],
+  folderDefs: FolderDef[],
   apiKey: string,
-  provider: 'gemini' | 'anthropic' | 'openai' | 'auto'
+  provider: 'groq' | 'gemini' | 'anthropic' | 'openai' | 'auto'
 ): Promise<ParsedResultItem[]> {
   const promptText = `
 You are an AI assistant for a link bookmarking application.
 Categorize and generate clean metadata for the following list of web links.
 
-${buildTaxonomyPrompt()}
+${buildTaxonomyPrompt(folderDefs)}
 
 Links to analyze:
 ${JSON.stringify(metadataItems, null, 2)}
@@ -333,8 +344,24 @@ Requirements for each link:
 Return ONLY a valid JSON array of objects with keys: "url", "title", "category", "tags", "notes". No extra explanation text.
 `;
 
+  // 0. Try Groq first: a pasted "gsk_" key, or GROQ_API_KEY on the server
+  const pastedGroqKey = looksLikeGroqKey(apiKey) ? apiKey.trim() : '';
+  // A pasted Groq key is never sent to the other providers
+  const pastedKey = pastedGroqKey ? '' : apiKey;
+  const effectiveGroqKey = pastedGroqKey || (provider === 'groq' ? apiKey : '') || getGroqKey();
+  if (effectiveGroqKey && (provider === 'groq' || provider === 'auto')) {
+    // JSON mode needs an object, so ask for { "links": [...] }
+    const parsed = await groqJson(
+      `${promptText}\nWrap the array in an object: {"links": [ ... ]}.`,
+      { apiKey: effectiveGroqKey, jsonObject: true }
+    );
+    if (Array.isArray(parsed)) return parsed as ParsedResultItem[];
+    const links = (parsed as { links?: unknown } | null)?.links;
+    if (Array.isArray(links)) return links as ParsedResultItem[];
+  }
+
   // 1. Try Gemini if provider is gemini or auto
-  const effectiveGeminiKey = apiKey || process.env.GEMINI_API_KEY;
+  const effectiveGeminiKey = pastedKey || process.env.GEMINI_API_KEY;
   if (effectiveGeminiKey && (provider === 'gemini' || provider === 'auto')) {
     try {
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${effectiveGeminiKey}`;
@@ -360,7 +387,7 @@ Return ONLY a valid JSON array of objects with keys: "url", "title", "category",
   }
 
   // 2. Try Anthropic Claude if key provided or process.env.ANTHROPIC_API_KEY
-  const effectiveClaudeKey = apiKey || process.env.ANTHROPIC_API_KEY;
+  const effectiveClaudeKey = pastedKey || process.env.ANTHROPIC_API_KEY;
   if (effectiveClaudeKey && (provider === 'anthropic' || provider === 'auto')) {
     try {
       const res = await fetch('https://api.anthropic.com/v1/messages', {
@@ -391,7 +418,7 @@ Return ONLY a valid JSON array of objects with keys: "url", "title", "category",
   }
 
   // 3. Try OpenAI if key provided or process.env.OPENAI_API_KEY
-  const effectiveOpenAIKey = apiKey || process.env.OPENAI_API_KEY;
+  const effectiveOpenAIKey = pastedKey || process.env.OPENAI_API_KEY;
   if (effectiveOpenAIKey && (provider === 'openai' || provider === 'auto')) {
     try {
       const res = await fetch('https://api.openai.com/v1/chat/completions', {
@@ -421,13 +448,17 @@ Return ONLY a valid JSON array of objects with keys: "url", "title", "category",
   }
 
   // Fallback to rule-based categorization
-  return metadataItems.map((item) => ruleBasedCategorize(item));
+  const folderNames = folderDefs.map((f) => f.name);
+  return metadataItems.map((item) => ruleBasedCategorize(item, folderNames));
 }
 
 export async function POST(req: Request) {
   try {
     const body: BulkParseRequest = await req.json();
     const { rawText, apiKey = '', provider = 'auto' } = body;
+    // The user's current folders (falls back to the 11 standard ones when none are sent)
+    const folderDefs = resolveFolders(Array.isArray(body.existingCategories) ? body.existingCategories : null);
+    const folderNames = folderDefs.map((f) => f.name);
 
     if (!rawText || !rawText.trim()) {
       return NextResponse.json({ error: 'No text provided to extract links from' }, { status: 400 });
@@ -447,13 +478,13 @@ export async function POST(req: Request) {
     const metadataResults = await Promise.all(targetUrls.map((u) => fetchUrlMetadata(u)));
 
     // Step 3: Categorize & tag via LLM (or rule fallback)
-    const categorizedItems = await llmCategorize(metadataResults, apiKey, provider);
+    const categorizedItems = await llmCategorize(metadataResults, folderDefs, apiKey, provider);
 
     // Ensure all target URLs are represented cleanly
     const finalResults = targetUrls.map((u) => {
       const meta = metadataResults.find((m) => m.url === u) || { url: u, title: '', description: '' };
       const match = categorizedItems.find((c) => c.url?.toLowerCase() === u.toLowerCase());
-      return match ? applyTaxonomy(match, meta) : ruleBasedCategorize(meta);
+      return match ? applyTaxonomy(match, meta, folderNames) : ruleBasedCategorize(meta, folderNames);
     });
 
     return NextResponse.json({

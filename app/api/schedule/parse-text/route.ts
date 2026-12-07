@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { getGroqKey, groqJson } from '@/lib/ai/groq';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { ParsedCandidateItem, DayOfWeek } from '@/lib/types';
 
@@ -109,7 +110,7 @@ async function callLLMParse(text: string): Promise<{ candidates: LLMParsedItem[]
   const geminiKey = process.env.GEMINI_API_KEY;
   const anthropicKey = process.env.ANTHROPIC_API_KEY;
   const openaiKey = process.env.OPENAI_API_KEY;
-  const hasAiKey = Boolean(geminiKey || anthropicKey || openaiKey);
+  const hasAiKey = Boolean(getGroqKey() || geminiKey || anthropicKey || openaiKey);
 
   const prompt = `
 You are an intelligent scheduling parser for student & professional timetables.
@@ -134,6 +135,17 @@ Also extract "preferences" if mentioned (wakeTime, sleepTime, peakEnergy).
 
 Return ONLY valid JSON with keys "candidates" (array of items) and "preferences" (object). No markdown ticks or explanation.
 `;
+
+  // 0. Try Groq first (GROQ_API_KEY)
+  {
+    const parsed = (await groqJson(prompt, { jsonObject: true })) as {
+      candidates?: LLMParsedItem[];
+      preferences?: unknown;
+    } | null;
+    if (parsed && Array.isArray(parsed.candidates) && parsed.candidates.length > 0) {
+      return { candidates: parsed.candidates, preferences: parsed.preferences ?? {}, method: 'llm', hasAiKey: true };
+    }
+  }
 
   // 1. Try Gemini
   if (geminiKey) {
