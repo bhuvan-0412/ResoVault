@@ -1,13 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
-
-export const DEFAULT_USER_TOPICS = [
-  'Technology',
-  'AI & Machine Learning',
-  'Development',
-  'Product Management',
-  'Design',
-];
+import { DEFAULT_USER_TOPICS } from '@/lib/news-defaults';
 
 export async function GET() {
   try {

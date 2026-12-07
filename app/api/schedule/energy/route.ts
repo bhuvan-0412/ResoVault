@@ -3,7 +3,7 @@ import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { EnergyLevel, EnergyLog } from '@/lib/types';
 
 // Standardize timeBlock to "HH:00" or normalized range
-export function normalizeTimeSlot(timeStr: string): string {
+function normalizeTimeSlot(timeStr: string): string {
   if (!timeStr) return '09:00';
   const clean = timeStr.trim();
   if (clean.includes('-')) {

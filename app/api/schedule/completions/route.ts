@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { ScheduleStats, BlockFeedback } from '@/lib/types';
-import { computeStreaks } from '../streaks/route';
+import { computeStreaks } from '@/lib/schedule/streaks';
 
 export async function POST(req: Request) {
   try {

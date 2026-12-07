@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { groqJson } from '@/lib/ai/groq';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
-import { detectAllScheduleConflicts } from '../conflicts/route';
+import { detectAllScheduleConflicts } from '@/lib/schedule/conflicts';
 import {
   FixedClass,
   FixedEvent,

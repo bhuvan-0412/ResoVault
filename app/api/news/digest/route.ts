@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createServerSupabaseClient, createServiceRoleSupabaseClient } from '@/lib/supabase/server';
-import { DEFAULT_USER_TOPICS } from '../topics/route';
+import { DEFAULT_USER_TOPICS } from '@/lib/news-defaults';
 import { NewsArticle } from '@/lib/types';
 
 function estimateReadingTime(text?: string): number {
