@@ -194,7 +194,7 @@ export const ResourceCard: React.FC<ResourceCardProps> = ({
             </button>
             <button
               onClick={handleCopy}
-              className="p-2 sm:p-1.5 rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors cursor-pointer min-w-[32px] min-h-[32px] flex items-center justify-center"
+              className="p-2 sm:p-1.5 rounded-xl text-zinc-400 hover:text-zinc-50 hover:bg-zinc-800 transition-colors cursor-pointer min-w-[32px] min-h-[32px] flex items-center justify-center"
               title={copied ? 'Copied!' : 'Copy URL'}
             >
               {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}

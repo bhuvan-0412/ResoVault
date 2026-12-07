@@ -514,7 +514,7 @@ export const ShootDayModal: React.FC<ShootDayModalProps> = ({
                   className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                     isAutoScrolling
                       ? 'bg-emerald-600 text-white shadow-sm'
-                      : 'text-zinc-300 hover:text-white'
+                      : 'text-zinc-300 hover:text-zinc-50'
                   }`}
                   title="Toggle Teleprompter Auto-scroll (Spacebar)"
                 >
@@ -542,7 +542,7 @@ export const ShootDayModal: React.FC<ShootDayModalProps> = ({
                   type="button"
                   disabled={fontIndex === 0}
                   onClick={() => handleUpdateFontIndex(fontIndex - 1)}
-                  className="px-2 py-1 text-xs font-bold text-zinc-400 hover:text-white disabled:opacity-30 cursor-pointer"
+                  className="px-2 py-1 text-xs font-bold text-zinc-400 hover:text-zinc-50 disabled:opacity-30 cursor-pointer"
                   title="Smaller Text"
                 >
                   A−
@@ -554,7 +554,7 @@ export const ShootDayModal: React.FC<ShootDayModalProps> = ({
                   type="button"
                   disabled={fontIndex === FONT_SIZES.length - 1}
                   onClick={() => handleUpdateFontIndex(fontIndex + 1)}
-                  className="px-2 py-1 text-xs font-bold text-zinc-400 hover:text-white disabled:opacity-30 cursor-pointer"
+                  className="px-2 py-1 text-xs font-bold text-zinc-400 hover:text-zinc-50 disabled:opacity-30 cursor-pointer"
                   title="Larger Text"
                 >
                   A+
@@ -578,7 +578,7 @@ export const ShootDayModal: React.FC<ShootDayModalProps> = ({
                   • {words} words • {speakingTime} speaking
                 </span>
               </div>
-              <h1 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight">
+              <h1 className="text-2xl sm:text-4xl font-extrabold text-zinc-50 tracking-tight">
                 {currentScript.title}
               </h1>
               {currentScript.correctionsNote && (
@@ -647,7 +647,7 @@ export const ShootDayModal: React.FC<ShootDayModalProps> = ({
             </div>
 
             <div>
-              <h3 className="text-xl font-extrabold text-white">
+              <h3 className="text-xl font-extrabold text-zinc-50">
                 Shoot Day Session Complete! 🎉
               </h3>
               <p className="text-xs text-zinc-400 mt-2 leading-relaxed">

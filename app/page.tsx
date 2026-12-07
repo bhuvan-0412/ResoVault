@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { Navbar } from '@/components/Navbar';
+import { AppShell } from '@/components/Navbar';
 import { CategoryOverview } from '@/components/CategoryOverview';
 import { ManageFoldersModal, FolderChange } from '@/components/ManageFoldersModal';
 import { ResourceCard } from '@/components/ResourceCard';
@@ -33,24 +33,10 @@ import {
   bulkModifyTag,
   bulkSaveResources,
   fetchCategories,
-  DEFAULT_STARTING_CATEGORIES,
   trackResourceClick,
   togglePinResource,
 } from '@/lib/storage';
-import {
-  Plus,
-  Search,
-  Sparkles,
-  RefreshCw,
-  Bookmark,
-  ShieldCheck,
-  Smartphone,
-  Laptop,
-  ArrowRight,
-  Database,
-  Key,
-  Flame,
-} from 'lucide-react';
+import { Plus, Search, Bookmark, Database, Upload } from 'lucide-react';
 
 export default function Home() {
   const [user, setUser] = useState<User | null>(null);
@@ -896,83 +882,39 @@ export default function Home() {
   }, [resources, deletingId]);
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col font-sans selection:bg-indigo-500/30 selection:text-indigo-200">
-      {/* Top Navigation */}
-      <Navbar
-        activeTab={activeTab}
-        setActiveTab={setActiveTab}
-        searchQuery={searchQuery}
-        setSearchQuery={setSearchQuery}
-        viewMode={viewMode}
-        setViewMode={setViewMode}
-        onOpenAddModal={() => {
-          if (!user) {
-            setAuthModalMode('signup');
-            setIsAuthModalOpen(true);
-            return;
-          }
-          setEditingResource(null);
-          setIsAddModalOpen(true);
-        }}
-        onOpenBulkModal={() => {
-          if (!user) {
-            setAuthModalMode('signup');
-            setIsAuthModalOpen(true);
-            return;
-          }
-          setIsBulkModalOpen(true);
-        }}
-        onOpenBackupModal={() => {
-          setIsBackupModalOpen(true);
-        }}
-        onOpenShortcutsModal={() => {
-          setIsShortcutsModalOpen(true);
-        }}
-        isSelectMode={isSelectMode}
-        onToggleSelectMode={() => {
-          setIsSelectMode((prev) => {
-            if (prev) setSelectedIds(new Set());
-            return !prev;
-          });
-        }}
-        totalResources={resources.length}
-        user={user}
-        onOpenAuthModal={(mode = 'login') => {
-          setAuthModalMode(mode);
-          setIsAuthModalOpen(true);
-        }}
-        onLogout={handleLogout}
-      />
-
-      {/* Main Container */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        {/* Supabase Configuration Guidance Banner if keys not set in .env.local */}
+    <AppShell
+      activeTab={activeTab}
+      setActiveTab={setActiveTab}
+      searchQuery={searchQuery}
+      setSearchQuery={setSearchQuery}
+      onOpenBackupModal={() => setIsBackupModalOpen(true)}
+      onOpenShortcutsModal={() => setIsShortcutsModalOpen(true)}
+      totalResources={resources.length}
+      user={user}
+      onOpenAuthModal={(mode = 'login') => {
+        setAuthModalMode(mode);
+        setIsAuthModalOpen(true);
+      }}
+      onLogout={handleLogout}
+    >
+      <main className="flex-1 w-full max-w-6xl px-4 md:px-8 pt-6 md:pt-8 pb-safe-nav">
+        {/* Shown only when the Supabase keys are missing from .env.local */}
         {!supabaseReady && (
-          <div className="mb-6 p-4 rounded-2xl bg-zinc-900/90 border border-amber-500/30 shadow-xl relative overflow-hidden">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-              <div className="flex items-start gap-3">
-                <div className="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center shrink-0 text-amber-400 mt-0.5">
-                  <Database className="w-5 h-5" />
-                </div>
-                <div>
-                  <h4 className="text-sm font-bold text-zinc-100 flex items-center gap-2">
-                    Connect Supabase &amp; Google Sign-In
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-semibold">
-                      Action Required
-                    </span>
-                  </h4>
-                  <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
-                    To activate Google Auth and PostgreSQL database, run <code className="text-zinc-200 bg-black/40 px-1.5 py-0.5 rounded">supabase/schema.sql</code> in your Supabase SQL Editor and add your project keys to <code className="text-zinc-200 bg-black/40 px-1.5 py-0.5 rounded">.env.local</code>.
-                  </p>
-                </div>
-              </div>
-              <button
-                onClick={() => setIsAuthModalOpen(true)}
-                className="px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-xs font-semibold border border-amber-500/30 transition-all shrink-0 cursor-pointer"
-              >
-                View Setup Details
-              </button>
+          <div className="mb-6 p-4 rounded-xl border border-amber-500/30 bg-amber-500/5 flex flex-col sm:flex-row sm:items-center gap-3">
+            <Database className="w-5 h-5 text-amber-400 shrink-0" />
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-semibold text-zinc-100">Connect Supabase to sign in and sync</p>
+              <p className="text-[13px] text-zinc-400 mt-0.5 leading-relaxed">
+                Run <code className="text-zinc-200">supabase/schema.sql</code> in the Supabase SQL Editor, then add your
+                project keys to <code className="text-zinc-200">.env.local</code>.
+              </p>
             </div>
+            <button
+              onClick={() => setIsAuthModalOpen(true)}
+              className="h-9 px-3 rounded-lg border border-amber-500/40 text-amber-300 hover:bg-amber-500/10 text-[13px] font-medium shrink-0 cursor-pointer"
+            >
+              Setup details
+            </button>
           </div>
         )}
 
@@ -1007,42 +949,55 @@ export default function Home() {
           />
         ) : (
           <>
-            {/* Unauthenticated Landing View */}
-            {!authLoading && !user && (
-          <div className="mb-10 py-12 px-6 sm:px-12 bg-gradient-to-br from-indigo-950/40 via-zinc-900 to-violet-950/40 border border-indigo-500/20 rounded-3xl text-center relative overflow-hidden shadow-2xl">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-semibold mb-4">
-              <ShieldCheck className="w-4 h-4" /> Supabase PostgreSQL • Row Level Security • Google Sign-In
+            {/* Vault heading: the two ways to add links live here, next to what they affect */}
+            <div className="flex items-center justify-between gap-3 mb-5">
+              <h1 className="text-xl md:text-2xl font-semibold tracking-tight text-zinc-50">
+                {activeCategory ?? 'Vault'}
+              </h1>
+              {user && (
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsBulkModalOpen(true)}
+                    className="h-9 px-3 flex items-center gap-1.5 rounded-lg border border-zinc-800 text-zinc-300 hover:text-zinc-100 hover:border-zinc-700 text-[13px] font-medium transition-colors cursor-pointer"
+                    title="Paste many links at once"
+                  >
+                    <Upload className="w-4 h-4" />
+                    <span className="hidden sm:inline">Import</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingResource(null);
+                      setIsAddModalOpen(true);
+                    }}
+                    className="h-9 px-3.5 flex items-center gap-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[13px] font-semibold transition-colors cursor-pointer"
+                    title="Add a link (n)"
+                  >
+                    <Plus className="w-4 h-4" />
+                    Add link
+                  </button>
+                </div>
+              )}
             </div>
-            <h2 className="text-3xl sm:text-4xl font-extrabold text-zinc-100 tracking-tight max-w-2xl mx-auto">
-              Save Links on Laptop. Access on Phone.
+
+            {/* Signed-out welcome */}
+            {!authLoading && !user && (
+          <div className="mb-10 py-12 px-6 sm:px-12 bg-zinc-900 border border-zinc-800 rounded-2xl text-center">
+            <h2 className="text-2xl sm:text-3xl font-semibold text-zinc-50 tracking-tight max-w-xl mx-auto text-balance">
+              Save a link on your laptop, open it on your phone.
             </h2>
-            <p className="text-sm sm:text-base text-zinc-400 mt-3 max-w-xl mx-auto leading-relaxed">
-              ResoVault is powered by Supabase with Row Level Security. Every link, folder, and tag is tied
-              to your Google account — 100% private and synced across all your devices.
+            <p className="text-[15px] text-zinc-400 mt-3 max-w-md mx-auto leading-relaxed">
+              Every link, folder and tag is private to your Google account and synced across your devices.
             </p>
 
-            <div className="flex flex-wrap items-center justify-center gap-6 mt-6 text-xs text-zinc-400">
-              <div className="flex items-center gap-2">
-                <Laptop className="w-4 h-4 text-indigo-400" />
-                <span>Laptop &amp; Desktop</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Smartphone className="w-4 h-4 text-indigo-400" />
-                <span>Mobile &amp; Tablets</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Bookmark className="w-4 h-4 text-indigo-400" />
-                <span>YouTube oEmbed &amp; Open Graph</span>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-center gap-3 mt-8">
+            <div className="flex flex-wrap items-center justify-center gap-3 mt-7">
               <button
                 onClick={() => {
                   setAuthModalMode('login');
                   setIsAuthModalOpen(true);
                 }}
-                className="flex items-center gap-3 px-6 py-3.5 rounded-xl bg-white hover:bg-zinc-100 text-zinc-900 text-sm font-semibold shadow-xl ring-1 ring-white/20 active:scale-95 transition-all cursor-pointer"
+                className="flex items-center gap-3 h-11 px-5 rounded-lg bg-zinc-50 hover:bg-zinc-200 text-zinc-950 text-sm font-semibold transition-colors cursor-pointer"
               >
                 <svg className="w-4 h-4" viewBox="0 0 24 24">
                   <path
@@ -1063,7 +1018,6 @@ export default function Home() {
                   />
                 </svg>
                 <span>Sign in with Google</span>
-                <ArrowRight className="w-4 h-4 text-zinc-500" />
               </button>
             </div>
           </div>
@@ -1080,14 +1034,29 @@ export default function Home() {
           />
         )}
 
-        {/* Stats & Sorting Bar with Category Dropdown and Tag Multi-Select */}
+        {/* One toolbar: count, tags, sort, layout, select */}
         {user && (
           <StatsBar
             totalResources={resources.length}
             filteredResourcesCount={filteredResources.length}
-            categories={categoriesStat}
-            activeCategory={activeCategory}
-            onSelectCategory={setActiveCategory}
+            viewMode={viewMode}
+            setViewMode={setViewMode}
+            isSelectMode={isSelectMode}
+            onToggleSelectMode={() => {
+              setIsSelectMode((prev) => {
+                if (prev) setSelectedIds(new Set());
+                return !prev;
+              });
+            }}
+            onClearFilters={
+              searchQuery || activeCategory || selectedTags.length > 0
+                ? () => {
+                    setSearchQuery('');
+                    setActiveCategory(null);
+                    setSelectedTags([]);
+                  }
+                : undefined
+            }
             allTags={existingTags}
             selectedTags={selectedTags}
             onToggleTag={handleToggleTag}
@@ -1109,53 +1078,9 @@ export default function Home() {
           />
         )}
 
-        {/* Search / Filter Active Indicator */}
-        {user && (searchQuery || activeCategory || selectedTags.length > 0) && (
-          <div className="mb-4 flex items-center justify-between bg-indigo-500/10 border border-indigo-500/20 px-4 py-2.5 rounded-xl text-xs flex-wrap gap-2">
-            <div className="flex items-center gap-2 text-indigo-300 font-medium flex-wrap">
-              <Sparkles className="w-4 h-4 text-indigo-400 shrink-0" />
-              <span>
-                Showing {filteredResources.length} matching result{filteredResources.length !== 1 ? 's' : ''}
-                {activeCategory && (
-                  <span>
-                    {' '}in folder <strong className="text-white">&quot;{activeCategory}&quot;</strong>
-                  </span>
-                )}
-                {selectedTags.length > 0 && (
-                  <span>
-                    {' '}matching tags ({tagFilterMode}):{' '}
-                    <strong className="text-white">
-                      {selectedTags.map((t) => `#${t}`).join(', ')}
-                    </strong>
-                  </span>
-                )}
-                {searchQuery && (
-                  <span>
-                    {' '}for search <strong className="text-white">&quot;{searchQuery}&quot;</strong>
-                  </span>
-                )}
-              </span>
-            </div>
-            <button
-              onClick={() => {
-                setSearchQuery('');
-                setActiveCategory(null);
-                setSelectedTags([]);
-              }}
-              className="text-xs font-semibold text-indigo-400 hover:text-indigo-200 underline transition-colors cursor-pointer"
-            >
-              Reset Filters
-            </button>
-          </div>
-        )}
-
         {/* Main Content Area */}
         {authLoading || (user && loading) ? (
-          <div className="space-y-4 py-2">
-            <div className="flex items-center gap-2 text-xs text-zinc-400 font-medium">
-              <RefreshCw className="w-3.5 h-3.5 animate-spin text-indigo-400" />
-              <span>Loading cloud vault resources...</span>
-            </div>
+          <div aria-busy="true" aria-label="Loading your links">
             <ResourceSkeleton viewMode={viewMode} count={6} />
           </div>
         ) : user && filteredResources.length > 0 ? (
@@ -1208,27 +1133,25 @@ export default function Home() {
           )
         ) : user ? (
           /* Empty Vault State */
-          <div className="py-16 px-6 text-center bg-zinc-900/40 border border-zinc-800/80 rounded-2xl max-w-lg mx-auto my-8 animate-in fade-in duration-200">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-indigo-500/10 to-violet-500/10 border border-indigo-500/20 flex items-center justify-center mx-auto mb-4 text-indigo-400 shadow-inner">
+          <div className="py-14 px-6 text-center border border-dashed border-zinc-800 rounded-xl max-w-lg mx-auto my-6">
+            <div className="w-11 h-11 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center mx-auto mb-4 text-zinc-400">
               {searchQuery || activeCategory || selectedTags.length > 0 ? (
-                <Search className="w-6 h-6" />
+                <Search className="w-5 h-5" />
               ) : (
-                <Bookmark className="w-6 h-6" />
+                <Bookmark className="w-5 h-5" />
               )}
             </div>
-            <h3 className="text-base sm:text-lg font-bold text-zinc-100 mb-1.5">
+            <h3 className="text-base font-semibold text-zinc-100 mb-1.5">
               {searchQuery || activeCategory || selectedTags.length > 0
-                ? 'No matching resources found'
-                : 'Your Vault is empty'}
+                ? 'No links match'
+                : 'Your vault is empty'}
             </h3>
-            <p className="text-xs text-zinc-400 mb-6 leading-relaxed max-w-sm mx-auto">
+            <p className="text-[13px] text-zinc-400 mb-6 leading-relaxed max-w-sm mx-auto">
               {searchQuery || activeCategory || selectedTags.length > 0
-                ? `No resources match your active search or filters${
-                    activeCategory ? ` in category "${activeCategory}"` : ''
-                  }${searchQuery ? ` for "${searchQuery}"` : ''}${
-                    selectedTags.length > 0 ? ` with tags #${selectedTags.join(', #')}` : ''
-                  }. Try adjusting or clearing your filters.`
-                : 'Your Supabase cloud vault is ready! Add your first link or bulk import links from text.'}
+                ? `Nothing${activeCategory ? ` in ${activeCategory}` : ''}${
+                    searchQuery ? ` for "${searchQuery}"` : ''
+                  }${selectedTags.length > 0 ? ` tagged #${selectedTags.join(', #')}` : ''}. Clear the filters to see everything.`
+                : 'Add a link, or paste a whole chat or note into Import and the links get sorted into folders for you.'}
             </p>
             {searchQuery || activeCategory || selectedTags.length > 0 ? (
               <button
@@ -1238,9 +1161,9 @@ export default function Home() {
                   setActiveCategory(null);
                   setSelectedTags([]);
                 }}
-                className="px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold border border-zinc-700 transition-all cursor-pointer shadow-sm hover:shadow"
+                className="h-9 px-4 rounded-lg border border-zinc-700 text-zinc-200 hover:bg-zinc-800 text-[13px] font-medium transition-colors cursor-pointer"
               >
-                Clear Search &amp; Filters
+                Clear filters
               </button>
             ) : (
               <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5">
@@ -1250,16 +1173,16 @@ export default function Home() {
                     setEditingResource(null);
                     setIsAddModalOpen(true);
                   }}
-                  className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white text-xs font-semibold shadow-lg shadow-indigo-600/20 transition-all cursor-pointer"
+                  className="w-full sm:w-auto h-10 px-4 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[13px] font-semibold transition-colors cursor-pointer"
                 >
-                  + Add Your First Link
+                  Add your first link
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsBulkModalOpen(true)}
-                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-semibold border border-zinc-700 transition-all cursor-pointer"
+                  className="w-full sm:w-auto h-10 px-4 rounded-lg border border-zinc-700 text-zinc-200 hover:bg-zinc-800 text-[13px] font-medium transition-colors cursor-pointer"
                 >
-                  Bulk Import Links
+                  Import links
                 </button>
               </div>
             )}
@@ -1268,18 +1191,6 @@ export default function Home() {
           </>
         )}
       </main>
-
-      {/* Footer */}
-      <footer className="border-t border-zinc-800/80 py-6 mt-12 text-center text-xs text-zinc-500">
-        <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Bookmark className="w-4 h-4 text-indigo-400" />
-            <span className="font-semibold text-zinc-400">ResoVault</span>
-            <span>— Cross-Device Supabase Resource Engine</span>
-          </div>
-          <div>Row Level Security • Google Auth • Fast Scan UI</div>
-        </div>
-      </footer>
 
       {/* Auth Modal with Google Sign-In */}
       <AuthModal
@@ -1364,6 +1275,6 @@ export default function Home() {
 
       {/* Action Feedback Toast Notifications */}
       <ToastContainer toasts={toasts} onDismiss={removeToast} />
-    </div>
+    </AppShell>
   );
 }

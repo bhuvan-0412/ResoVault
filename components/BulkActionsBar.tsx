@@ -84,7 +84,7 @@ export const BulkActionsBar: React.FC<BulkActionsBarProps> = ({
             <span>{isAllSelected ? 'Deselect All' : 'Select All'}</span>
           </button>
 
-          <span className="font-bold text-white px-2 py-0.5 rounded-md bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+          <span className="font-bold text-zinc-50 px-2 py-0.5 rounded-md bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
             {selectedCount} selected
           </span>
         </div>
@@ -308,7 +308,7 @@ export const BulkActionsBar: React.FC<BulkActionsBarProps> = ({
           <button
             type="button"
             onClick={onCloseSelectMode}
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-50 hover:bg-zinc-800 transition-colors cursor-pointer"
             title="Exit Select Mode"
           >
             <X className="w-4 h-4" />

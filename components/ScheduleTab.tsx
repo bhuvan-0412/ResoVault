@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
   Calendar,
   Clock,
@@ -74,6 +74,24 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
   const [activeEnergyPopoverBlockId, setActiveEnergyPopoverBlockId] = useState<string | null>(null);
   const [activeFeedbackBlockId, setActiveFeedbackBlockId] = useState<string | null>(null);
   const [showCategoryStreaks, setShowCategoryStreaks] = useState(false);
+  // Header "Add" menu
+  const [isAddMenuOpen, setIsAddMenuOpen] = useState(false);
+  const addMenuRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!isAddMenuOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (addMenuRef.current && !addMenuRef.current.contains(e.target as Node)) setIsAddMenuOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsAddMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [isAddMenuOpen]);
   const [stats, setStats] = useState<ScheduleStats>({
     streakDays: 0,
     longestStreakDays: 0,
@@ -437,14 +455,12 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
       {/* 1. Header & Motivation Stats Bar */}
-      <div className="bg-zinc-900/90 border border-zinc-800/90 rounded-2xl p-4 sm:p-6 shadow-xl relative overflow-hidden">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div>
+        <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
           {/* Title & Streak Badge */}
-          <div className="space-y-1">
-            <div className="flex items-center gap-3">
-              <h2 className="text-xl font-bold bg-gradient-to-r from-white via-zinc-100 to-zinc-400 bg-clip-text text-transparent">
-                Adaptive Timetable &amp; Schedule
-              </h2>
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-3 flex-wrap">
+              <h1 className="text-xl md:text-2xl font-semibold tracking-tight text-zinc-50">Schedule</h1>
               {/* Gamified Daily Adherence Streak Counter (80%+ threshold) */}
               <div
                 className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border transition-all ${
@@ -491,66 +507,96 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
                 </button>
               )}
             </div>
-            <p className="text-xs text-zinc-400">
-              Reverse-planned work blocks around your classes, habits, and deadlines
+            <p className="text-[13px] text-zinc-400">
+              Work blocks planned around your classes, habits and deadlines
             </p>
           </div>
 
-          {/* Quick Action Buttons */}
-          <div className="flex flex-wrap items-center gap-2">
+          {/* Two visible actions: Add (menu of the four ways to add) and Regenerate */}
+          <div className="flex items-center gap-2">
+            <div className="relative" ref={addMenuRef}>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!isAuthenticated) return onRequireAuth();
+                  setIsAddMenuOpen((o) => !o);
+                }}
+                aria-expanded={isAddMenuOpen}
+                aria-haspopup="menu"
+                className="h-9 px-3 flex items-center gap-1.5 rounded-lg border border-zinc-800 text-zinc-200 hover:border-zinc-700 hover:text-zinc-50 text-[13px] font-medium transition-colors cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                Add
+                <ChevronDown className="w-3.5 h-3.5 text-zinc-500" />
+              </button>
+              {isAddMenuOpen && (
+                <div
+                  role="menu"
+                  className="absolute left-0 md:left-auto md:right-0 mt-2 w-64 bg-zinc-900 border border-zinc-800 rounded-xl shadow-[0_12px_32px_-8px_rgba(0,0,0,0.35)] p-1.5 z-40"
+                >
+                  {[
+                    {
+                      Icon: Plus,
+                      label: 'Task or deadline',
+                      hint: 'Something to get done',
+                      run: () => {
+                        setEditingTodo(null);
+                        setIsAddTodoOpen(true);
+                      },
+                    },
+                    {
+                      Icon: Repeat,
+                      label: 'Recurring commitment',
+                      hint: 'Classes, gym, meetings',
+                      run: () => {
+                        setEditingFixed(null);
+                        setIsAddFixedOpen(true);
+                      },
+                    },
+                    {
+                      Icon: Camera,
+                      label: 'Upload timetable photo',
+                      hint: 'Classes are read from the image',
+                      run: () => setIsUploadImageModalOpen(true),
+                    },
+                    {
+                      Icon: Sparkles,
+                      label: 'Describe it in words',
+                      hint: '“Gym every MWF at 6am”',
+                      run: () => setIsAIModalOpen(true),
+                    },
+                  ].map(({ Icon, label, hint, run }) => (
+                    <button
+                      key={label}
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setIsAddMenuOpen(false);
+                        run();
+                      }}
+                      className="w-full flex items-start gap-2.5 px-2.5 py-2 rounded-lg text-left hover:bg-zinc-800/60 cursor-pointer"
+                    >
+                      <Icon className="w-4 h-4 mt-0.5 text-zinc-400 shrink-0" />
+                      <span>
+                        <span className="block text-sm text-zinc-100">{label}</span>
+                        <span className="block text-xs text-zinc-500">{hint}</span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
             <button
-              onClick={() => {
-                if (!isAuthenticated) return onRequireAuth();
-                setEditingTodo(null);
-                setIsAddTodoOpen(true);
-              }}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 text-xs font-semibold border border-zinc-700/80 transition-all active:scale-95 cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5 text-indigo-400" />
-              <span>Add Task</span>
-            </button>
-            <button
-              onClick={() => {
-                if (!isAuthenticated) return onRequireAuth();
-                setEditingFixed(null);
-                setIsAddFixedOpen(true);
-              }}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 text-xs font-semibold border border-zinc-700/80 transition-all active:scale-95 cursor-pointer"
-            >
-              <Repeat className="w-3.5 h-3.5 text-violet-400" />
-              <span>Add Commitment</span>
-            </button>
-            <button
-              onClick={() => {
-                if (!isAuthenticated) return onRequireAuth();
-                setIsUploadImageModalOpen(true);
-              }}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-violet-500/10 to-fuchsia-500/10 hover:from-violet-500/20 hover:to-fuchsia-500/20 text-violet-300 border border-violet-500/30 text-xs font-semibold transition-all active:scale-95 cursor-pointer"
-              title="Upload or take a photo of your timetable to extract classes with AI Vision"
-            >
-              <Camera className="w-3.5 h-3.5 text-violet-400" />
-              <span>Upload Timetable</span>
-            </button>
-            <button
-              onClick={() => {
-                if (!isAuthenticated) return onRequireAuth();
-                setIsAIModalOpen(true);
-              }}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-indigo-500/10 to-violet-500/10 hover:from-indigo-500/20 hover:to-violet-500/20 text-indigo-300 border border-indigo-500/30 text-xs font-semibold transition-all active:scale-95 cursor-pointer"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
-              <span>AI Assistant</span>
-            </button>
-            <button
+              type="button"
               onClick={() => {
                 if (!isAuthenticated) return onRequireAuth();
                 loadTimetable(true);
               }}
               disabled={regenerating}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white text-xs font-semibold shadow-lg shadow-indigo-600/25 active:scale-95 transition-all disabled:opacity-50 cursor-pointer"
+              className="h-9 px-3.5 flex items-center gap-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[13px] font-semibold transition-colors disabled:opacity-50 cursor-pointer"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${regenerating ? 'animate-spin' : ''}`} />
-              <span>{regenerating ? 'Regenerating...' : 'Regenerate'}</span>
+              <RefreshCw className={`w-4 h-4 ${regenerating ? 'animate-spin' : ''}`} />
+              {regenerating ? 'Planning…' : 'Regenerate'}
             </button>
           </div>
         </div>
@@ -735,47 +781,47 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
       )}
 
       {/* 3. Sub-Navigation Tabs */}
-      <div className="flex items-center justify-between border-b border-zinc-800 pb-2">
-        <div className="flex items-center gap-2 overflow-x-auto py-1">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 border-b border-zinc-800 pb-2">
+        <div className="flex items-center gap-1 overflow-x-auto py-1 -mx-4 px-4 lg:mx-0 lg:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <button
             onClick={() => setActiveSubView('timetable')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${activeSubView === 'timetable'
-                ? 'bg-zinc-800 text-white shadow-sm'
+            className={`shrink-0 flex items-center gap-2 h-9 px-3 rounded-lg text-[13px] font-medium whitespace-nowrap transition-colors cursor-pointer ${activeSubView === 'timetable'
+                ? 'bg-zinc-800 text-zinc-50 shadow-sm'
                 : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/50'
               }`}
           >
             <Clock className="w-3.5 h-3.5 text-indigo-400" />
-            <span>Daily Timetable</span>
+            <span>Timetable</span>
           </button>
           <button
             onClick={() => setActiveSubView('todos')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${activeSubView === 'todos'
-                ? 'bg-zinc-800 text-white shadow-sm'
+            className={`shrink-0 flex items-center gap-2 h-9 px-3 rounded-lg text-[13px] font-medium whitespace-nowrap transition-colors cursor-pointer ${activeSubView === 'todos'
+                ? 'bg-zinc-800 text-zinc-50 shadow-sm'
                 : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/50'
               }`}
           >
             <CheckSquare className="w-3.5 h-3.5 text-indigo-400" />
-            <span>Tasks Backlog ({todos.filter((t) => !t.completed).length})</span>
+            <span>Tasks ({todos.filter((t) => !t.completed).length})</span>
           </button>
           <button
             onClick={() => setActiveSubView('fixed')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${activeSubView === 'fixed'
-                ? 'bg-zinc-800 text-white shadow-sm'
+            className={`shrink-0 flex items-center gap-2 h-9 px-3 rounded-lg text-[13px] font-medium whitespace-nowrap transition-colors cursor-pointer ${activeSubView === 'fixed'
+                ? 'bg-zinc-800 text-zinc-50 shadow-sm'
                 : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/50'
               }`}
           >
             <Repeat className="w-3.5 h-3.5 text-violet-400" />
-            <span>Recurring Commitments ({fixedEvents.length})</span>
+            <span>Recurring ({fixedEvents.length})</span>
           </button>
           <button
             onClick={() => setActiveSubView('energy')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${activeSubView === 'energy'
-                ? 'bg-zinc-800 text-white shadow-sm'
+            className={`shrink-0 flex items-center gap-2 h-9 px-3 rounded-lg text-[13px] font-medium whitespace-nowrap transition-colors cursor-pointer ${activeSubView === 'energy'
+                ? 'bg-zinc-800 text-zinc-50 shadow-sm'
                 : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/50'
               }`}
           >
             <Zap className="w-3.5 h-3.5 text-amber-400" />
-            <span>Energy Rhythm</span>
+            <span>Energy</span>
           </button>
         </div>
 
@@ -1132,7 +1178,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
               <button
                 onClick={() => setTodoFilter('open')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${todoFilter === 'open'
-                    ? 'bg-zinc-800 text-white'
+                    ? 'bg-zinc-800 text-zinc-50'
                     : 'text-zinc-400 hover:text-zinc-200'
                   }`}
               >
@@ -1141,7 +1187,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
               <button
                 onClick={() => setTodoFilter('completed')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${todoFilter === 'completed'
-                    ? 'bg-zinc-800 text-white'
+                    ? 'bg-zinc-800 text-zinc-50'
                     : 'text-zinc-400 hover:text-zinc-200'
                   }`}
               >
@@ -1150,7 +1196,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
               <button
                 onClick={() => setTodoFilter('all')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${todoFilter === 'all'
-                    ? 'bg-zinc-800 text-white'
+                    ? 'bg-zinc-800 text-zinc-50'
                     : 'text-zinc-400 hover:text-zinc-200'
                   }`}
               >

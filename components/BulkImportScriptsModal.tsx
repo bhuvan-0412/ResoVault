@@ -289,7 +289,7 @@ export const BulkImportScriptsModal: React.FC<BulkImportScriptsModalProps> = ({
                   <button
                     type="button"
                     onClick={() => handleToggleSelectAll(selectedCount !== candidates.length)}
-                    className="flex items-center gap-1.5 text-xs font-semibold text-zinc-300 hover:text-white transition-colors cursor-pointer"
+                    className="flex items-center gap-1.5 text-xs font-semibold text-zinc-300 hover:text-zinc-50 transition-colors cursor-pointer"
                   >
                     {selectedCount === candidates.length ? (
                       <CheckSquare className="w-4 h-4 text-indigo-400" />

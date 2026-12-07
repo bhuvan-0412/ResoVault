@@ -105,8 +105,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
         {/* Modal Header */}
         <div className="pt-8 px-8 pb-6 border-b border-zinc-800/80 bg-zinc-950/40 text-center">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-indigo-600 to-violet-600 flex items-center justify-center mx-auto mb-3 shadow-lg shadow-indigo-600/25 ring-1 ring-white/20">
-            <Bookmark className="w-6 h-6 text-white" />
+          <div className="w-12 h-12 rounded-xl bg-indigo-600 flex items-center justify-center mx-auto mb-3">
+            <Bookmark className="w-6 h-6" color="#fff" />
           </div>
           <h2 className="text-xl font-bold text-zinc-100 tracking-tight">
             Sign In to ResoVault
@@ -147,7 +147,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             type="button"
             onClick={handleGoogleSignIn}
             disabled={loadingGoogle}
-            className="w-full py-3 px-4 rounded-xl bg-white hover:bg-zinc-100 text-zinc-900 text-sm font-semibold shadow-md flex items-center justify-center gap-3 transition-all active:scale-[0.98] disabled:opacity-60 cursor-pointer"
+            className="w-full py-3 px-4 rounded-xl bg-zinc-50 hover:bg-zinc-200 text-zinc-950 text-sm font-semibold shadow-md flex items-center justify-center gap-3 transition-all active:scale-[0.98] disabled:opacity-60 cursor-pointer"
           >
             {loadingGoogle ? (
               <Loader2 className="w-4 h-4 animate-spin text-zinc-600" />

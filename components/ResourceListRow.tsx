@@ -190,7 +190,7 @@ export const ResourceListRow: React.FC<ResourceListRowProps> = ({
           <button
             type="button"
             onClick={handleCopy}
-            className="min-w-[34px] min-h-[34px] p-2 sm:p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors flex items-center justify-center cursor-pointer"
+            className="min-w-[34px] min-h-[34px] p-2 sm:p-1.5 rounded-lg text-zinc-400 hover:text-zinc-50 hover:bg-zinc-800 transition-colors flex items-center justify-center cursor-pointer"
             title={copied ? 'Copied!' : 'Copy URL'}
             aria-label="Copy URL"
           >

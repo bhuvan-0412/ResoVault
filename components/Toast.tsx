@@ -102,7 +102,7 @@ const ToastMessage: React.FC<{ toast: ToastItem; onDismiss: (id: string) => void
               toast.undoAction?.();
               onDismiss(toast.id);
             }}
-            className="px-2.5 py-1 text-xs font-bold text-amber-300 hover:text-white bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 rounded-lg transition-all cursor-pointer shadow-sm active:scale-95"
+            className="px-2.5 py-1 text-xs font-bold text-amber-300 hover:text-zinc-50 bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 rounded-lg transition-all cursor-pointer shadow-sm active:scale-95"
           >
             Undo
           </button>

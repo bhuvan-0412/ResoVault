@@ -301,7 +301,7 @@ export const AddEditModal: React.FC<AddEditModalProps> = ({
                     Duplicate Link Found in Vault!
                   </p>
                   <p className="text-zinc-300 mt-0.5 leading-relaxed">
-                    This URL matches <strong className="text-white">&quot;{duplicateMatch.title}&quot;</strong> in folder <strong className="text-indigo-300">&quot;{duplicateMatch.category}&quot;</strong>.
+                    This URL matches <strong className="text-zinc-50">&quot;{duplicateMatch.title}&quot;</strong> in folder <strong className="text-indigo-300">&quot;{duplicateMatch.category}&quot;</strong>.
                   </p>
                 </div>
               </div>

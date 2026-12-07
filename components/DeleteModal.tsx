@@ -39,7 +39,7 @@ export const DeleteModal: React.FC<DeleteModalProps> = ({
         </div>
 
         <p className="text-sm text-zinc-300 mb-6 bg-zinc-950 p-3 rounded-xl border border-zinc-800">
-          Are you sure you want to delete <span className="font-semibold text-white">&quot;{resourceTitle}&quot;</span>?
+          Are you sure you want to delete <span className="font-semibold text-zinc-50">&quot;{resourceTitle}&quot;</span>?
         </p>
 
         <div className="flex items-center justify-end gap-3">

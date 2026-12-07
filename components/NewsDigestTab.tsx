@@ -147,36 +147,32 @@ export const NewsDigestTab: React.FC<NewsDigestTabProps> = ({
   return (
     <div className="space-y-8 animate-in fade-in duration-200">
       {/* Digest Header & Controls */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-zinc-900/60 border border-zinc-800/80 rounded-2xl p-5 shadow-lg">
+      <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-lg font-bold text-zinc-100 tracking-tight">Today&apos;s Curated Digest</h2>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
-              Personalized Set • {digestArticles.length} Stories
-            </span>
-          </div>
-          <p className="text-xs text-zinc-400 mt-1">
-            Curated 6-hour digest tailored to your interests and engagement history. No endless scrolling.
+          <h1 className="text-xl md:text-2xl font-semibold tracking-tight text-zinc-50">Daily Digest</h1>
+          <p className="text-[13px] text-zinc-400 mt-1">
+            {digestArticles.length > 0 ? `${digestArticles.length} stories picked for you today` : 'Stories picked for you today'}
           </p>
         </div>
 
-        <div className="flex items-center gap-2 self-stretch sm:self-auto shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
           <button
+            type="button"
             onClick={() => setIsCustomizerOpen(true)}
-            className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold border border-zinc-700/80 transition-all cursor-pointer"
-            title="Customize your topics and keyword filters"
+            className="h-9 px-3 flex items-center gap-1.5 rounded-lg border border-zinc-800 text-zinc-300 hover:text-zinc-100 hover:border-zinc-700 text-[13px] font-medium transition-colors cursor-pointer"
           >
-            <Sliders className="w-3.5 h-3.5 text-indigo-400" />
-            <span>Customize Topics</span>
+            <Sliders className="w-4 h-4" />
+            Topics
           </button>
-
           <button
+            type="button"
             onClick={fetchDigest}
             disabled={loading}
-            className="p-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700/80 transition-all cursor-pointer disabled:opacity-50"
-            title="Refresh daily digest"
+            className="w-9 h-9 flex items-center justify-center rounded-lg border border-zinc-800 text-zinc-300 hover:text-zinc-100 hover:border-zinc-700 transition-colors cursor-pointer disabled:opacity-50"
+            title="Refresh"
+            aria-label="Refresh digest"
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-indigo-400' : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
         </div>
       </div>
@@ -185,11 +181,9 @@ export const NewsDigestTab: React.FC<NewsDigestTabProps> = ({
       {breakingArticles.length > 0 && (
         <div className="space-y-3">
           <div className="flex items-center gap-2">
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-bold tracking-wide uppercase">
-              <Flame className="w-3.5 h-3.5 text-rose-500 animate-pulse" />
-              <span>Breaking &amp; Urgent Updates</span>
-            </div>
-            <span className="text-[11px] text-zinc-500">High-signal stories from the past 6 hours</span>
+            <Flame className="w-4 h-4 text-rose-400" />
+            <h2 className="text-sm font-semibold text-zinc-100">Breaking</h2>
+            <span className="text-xs text-zinc-500">from the past 6 hours</span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -200,7 +194,7 @@ export const NewsDigestTab: React.FC<NewsDigestTabProps> = ({
               return (
                 <div
                   key={article.id}
-                  className="bg-gradient-to-br from-rose-950/20 via-zinc-900 to-zinc-900/90 border border-rose-500/30 hover:border-rose-500/50 rounded-2xl p-5 shadow-lg relative flex flex-col justify-between transition-all group"
+                  className="bg-zinc-900 border border-rose-500/30 hover:border-rose-500/50 rounded-xl p-5 relative flex flex-col justify-between transition-colors group"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-2.5">
@@ -279,7 +273,7 @@ export const NewsDigestTab: React.FC<NewsDigestTabProps> = ({
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={() => handleArticleClick(article)}
-                        className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors"
+                        className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-50 hover:bg-zinc-800 transition-colors"
                         title="Open full article in new tab"
                       >
                         <ExternalLink className="w-4 h-4" />
@@ -410,7 +404,7 @@ export const NewsDigestTab: React.FC<NewsDigestTabProps> = ({
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={() => handleArticleClick(article)}
-                      className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors"
+                      className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-50 hover:bg-zinc-800 transition-colors"
                       title="Open article in new tab"
                     >
                       <ExternalLink className="w-3.5 h-3.5" />

@@ -54,7 +54,7 @@ export const RecentShelf: React.FC<RecentShelfProps> = ({
   if (resources.length === 0) return null;
 
   return (
-    <div className="mb-5 bg-gradient-to-r from-zinc-900/90 via-zinc-900/60 to-zinc-900/90 rounded-2xl border border-zinc-800/80 overflow-hidden shadow-lg">
+    <div className="mb-5 bg-zinc-900 rounded-xl border border-zinc-800 overflow-hidden">
       {/* Header bar */}
       <div className="flex items-center justify-between px-3.5 sm:px-4 py-2.5 border-b border-zinc-800/60 flex-wrap gap-2">
         <div className="flex items-center gap-2">
@@ -68,7 +68,7 @@ export const RecentShelf: React.FC<RecentShelfProps> = ({
               }}
               className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                 mode === 'added'
-                  ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-sm'
+                  ? 'bg-zinc-800 text-zinc-50'
                   : 'text-zinc-400 hover:text-zinc-200'
               }`}
             >
@@ -84,7 +84,7 @@ export const RecentShelf: React.FC<RecentShelfProps> = ({
               }}
               className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                 mode === 'opened'
-                  ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-sm'
+                  ? 'bg-zinc-800 text-zinc-50'
                   : 'text-zinc-400 hover:text-zinc-200'
               }`}
             >
@@ -147,7 +147,7 @@ export const RecentShelf: React.FC<RecentShelfProps> = ({
                         <button
                           type="button"
                           onClick={(e) => handleCopy(e, resource.id, resource.url)}
-                          className="p-1 rounded text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors cursor-pointer"
+                          className="p-1 rounded text-zinc-400 hover:text-zinc-50 hover:bg-zinc-800 transition-colors cursor-pointer"
                           title="Copy Link"
                           aria-label="Copy link"
                         >

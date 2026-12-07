@@ -29,6 +29,7 @@ import {
   Search,
   Plus,
   Zap,
+  Upload,
   Clapperboard,
   RefreshCw,
   X,
@@ -738,78 +739,31 @@ export const ScriptsTab: React.FC<ScriptsTabProps> = ({
   return (
     <div className="space-y-4 sm:space-y-6">
       {/* Top Action Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3 sm:p-4 bg-zinc-900/80 border border-zinc-800 rounded-2xl shadow-sm">
-        {/* Left: View Mode Toggle & Search */}
-        <div className="flex items-center gap-2.5 flex-1 max-w-md">
-          <div className="flex items-center bg-zinc-950 rounded-xl p-1 border border-zinc-800 shrink-0">
-            <button
-              type="button"
-              onClick={() => setViewMode('board')}
-              className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                viewMode === 'board' ? 'bg-zinc-800 text-white shadow-sm' : 'text-zinc-400 hover:text-zinc-200'
-              }`}
-            >
-              <LayoutGrid className="w-3.5 h-3.5" />
-              <span>Board</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('list')}
-              className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                viewMode === 'list' ? 'bg-zinc-800 text-white shadow-sm' : 'text-zinc-400 hover:text-zinc-200'
-              }`}
-            >
-              <List className="w-3.5 h-3.5" />
-              <span>List</span>
-            </button>
-          </div>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <h1 className="text-xl md:text-2xl font-semibold tracking-tight text-zinc-50">Scripts</h1>
 
-          <div className="relative flex-1 min-w-0">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-zinc-500">
-              <Search className="w-3.5 h-3.5" />
-            </div>
-            <input
-              type="text"
-              value={localSearch}
-              onChange={(e) => setLocalSearch(e.target.value)}
-              placeholder="Search title, body, tags..."
-              className="w-full pl-8 pr-7 py-1.5 text-xs bg-zinc-950 text-zinc-100 placeholder-zinc-500 rounded-xl border border-zinc-800 focus:outline-none focus:border-indigo-500 transition-all"
-            />
-            {localSearch && (
+        <div className="flex items-center gap-2 flex-wrap">
+          {/* Layout */}
+          <div className="h-9 flex items-center p-0.5 rounded-lg border border-zinc-800" role="radiogroup" aria-label="Layout">
+            {([
+              ['board', LayoutGrid, 'Board'],
+              ['list', List, 'List'],
+            ] as const).map(([mode, Icon, label]) => (
               <button
+                key={mode}
                 type="button"
-                onClick={() => setLocalSearch('')}
-                className="absolute inset-y-0 right-0 pr-2.5 flex items-center text-zinc-500 hover:text-zinc-300"
-                aria-label="Clear search"
+                role="radio"
+                aria-checked={viewMode === mode}
+                onClick={() => setViewMode(mode)}
+                className={`h-full flex items-center gap-1.5 px-2.5 rounded-md text-[13px] font-medium cursor-pointer transition-colors ${
+                  viewMode === mode ? 'bg-zinc-800 text-zinc-50' : 'text-zinc-500 hover:text-zinc-200'
+                }`}
               >
-                <X className="w-3 h-3" />
+                <Icon className="w-4 h-4" />
+                {label}
               </button>
-            )}
+            ))}
           </div>
-        </div>
-
-        {/* Right: Main Action Buttons */}
-        <div className="flex items-center gap-2 shrink-0 flex-wrap sm:flex-nowrap">
-          <button
-            type="button"
-            onClick={() => {
-              if (!isAuthenticated) {
-                onRequireAuth();
-                return;
-              }
-              setIsShootDayOpen(true);
-            }}
-            className="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white text-xs font-bold shadow-lg shadow-emerald-600/25 active:scale-95 transition-all cursor-pointer ring-1 ring-white/20"
-            title="Start Full-Screen Teleprompter & Shoot Day Mode"
-          >
-            <Clapperboard className="w-4 h-4 stroke-[2.5]" />
-            <span>Start Shoot Day</span>
-            {readyToShootCount > 0 && (
-              <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-black/40 text-emerald-200 font-mono">
-                {readyToShootCount}
-              </span>
-            )}
-          </button>
 
           <button
             type="button"
@@ -820,12 +774,11 @@ export const ScriptsTab: React.FC<ScriptsTabProps> = ({
               }
               setIsBulkImportOpen(true);
             }}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-zinc-950 hover:bg-zinc-800 text-indigo-300 border border-indigo-500/30 text-xs font-semibold transition-all cursor-pointer"
-            title="Bulk Import Raw Scripts from Notepad"
+            className="h-9 px-3 flex items-center gap-1.5 rounded-lg border border-zinc-800 text-zinc-300 hover:text-zinc-100 hover:border-zinc-700 text-[13px] font-medium transition-colors cursor-pointer"
+            title="Paste many scripts at once"
           >
-            <Zap className="w-3.5 h-3.5 fill-indigo-400 text-indigo-400" />
-            <span className="hidden md:inline">Import Scripts</span>
-            <span className="md:hidden">Import</span>
+            <Upload className="w-4 h-4" />
+            <span className="hidden sm:inline">Import</span>
           </button>
 
           <button
@@ -838,10 +791,29 @@ export const ScriptsTab: React.FC<ScriptsTabProps> = ({
               setEditingScript(null);
               setIsAddEditModalOpen(true);
             }}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white text-xs font-semibold shadow-md active:scale-95 transition-all cursor-pointer"
+            className="h-9 px-3 flex items-center gap-1.5 rounded-lg border border-zinc-800 text-zinc-300 hover:text-zinc-100 hover:border-zinc-700 text-[13px] font-medium transition-colors cursor-pointer"
           >
-            <Plus className="w-4 h-4 stroke-[2.5]" />
-            <span>New Script</span>
+            <Plus className="w-4 h-4" />
+            New script
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (!isAuthenticated) {
+                onRequireAuth();
+                return;
+              }
+              setIsShootDayOpen(true);
+            }}
+            className="h-9 px-3.5 flex items-center gap-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[13px] font-semibold transition-colors cursor-pointer"
+            title="Full-screen teleprompter for the scripts that are ready"
+          >
+            <Clapperboard className="w-4 h-4" />
+            Shoot day
+            {readyToShootCount > 0 && (
+              <span className="ml-0.5 px-1.5 rounded-full text-[11px] tabular-nums bg-white/20">{readyToShootCount}</span>
+            )}
           </button>
         </div>
       </div>
@@ -897,7 +869,7 @@ export const ScriptsTab: React.FC<ScriptsTabProps> = ({
                   aria-pressed={on}
                   className={`px-2.5 py-1.5 rounded-lg border transition-colors cursor-pointer ${
                     on
-                      ? 'bg-zinc-800 text-white border-zinc-700'
+                      ? 'bg-zinc-800 text-zinc-50 border-zinc-700'
                       : 'bg-zinc-950 text-zinc-400 border-zinc-800 hover:text-zinc-200'
                   }`}
                 >
@@ -951,7 +923,7 @@ export const ScriptsTab: React.FC<ScriptsTabProps> = ({
           <button
             type="button"
             onClick={onRequireAuth}
-            className="px-5 py-2.5 rounded-xl bg-white text-zinc-900 text-xs font-bold shadow-md hover:bg-zinc-100 transition-all cursor-pointer"
+            className="px-5 py-2.5 rounded-xl bg-zinc-50 text-zinc-950 text-xs font-bold shadow-md hover:bg-zinc-100 transition-all cursor-pointer"
           >
             Sign In with Google
           </button>
@@ -1050,7 +1022,7 @@ export const ScriptsTab: React.FC<ScriptsTabProps> = ({
                     onClick={() => setListStatusFilter('all')}
                     className={`px-3 py-1.5 rounded-xl border transition-all cursor-pointer shrink-0 ${
                       listStatusFilter === 'all'
-                        ? 'bg-zinc-800 text-white border-zinc-700 shadow-sm'
+                        ? 'bg-zinc-800 text-zinc-50 border-zinc-700 shadow-sm'
                         : 'bg-zinc-950 text-zinc-400 border-zinc-800/80 hover:text-zinc-200'
                     }`}
                   >
@@ -1117,7 +1089,7 @@ export const ScriptsTab: React.FC<ScriptsTabProps> = ({
                                 #{number}
                               </span>
                             )}
-                            <h4 className="text-sm font-bold text-zinc-100 group-hover:text-white transition-colors truncate min-w-0">
+                            <h4 className="text-sm font-bold text-zinc-100 group-hover:text-zinc-50 transition-colors truncate min-w-0">
                               {script.title}
                             </h4>
                           </div>

@@ -235,7 +235,7 @@ export const ScriptCard: React.FC<ScriptCardProps> = ({
                 #{postedNumber}
               </span>
             )}
-            <h3 className="text-sm font-bold text-zinc-100 group-hover:text-white transition-colors line-clamp-2 leading-snug break-words">
+            <h3 className="text-sm font-bold text-zinc-100 group-hover:text-zinc-50 transition-colors line-clamp-2 leading-snug break-words">
               {script.title}
             </h3>
           </div>

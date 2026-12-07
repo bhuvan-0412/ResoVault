@@ -1,26 +1,12 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
-import {
-  Bookmark,
-  Folder,
-  Tag as TagIcon,
-  ArrowUpDown,
-  Filter,
-  X,
-  Check,
-  ChevronDown,
-  Layers,
-} from 'lucide-react';
-import { SortOption, CategoryStat } from '@/lib/types';
-import { getCategoryStyle } from '@/lib/utils';
+import { Tag as TagIcon, X, Check, ChevronDown, LayoutGrid, List, CheckSquare, ArrowUpDown } from 'lucide-react';
+import { SortOption, ViewMode } from '@/lib/types';
 
 interface StatsBarProps {
   totalResources: number;
   filteredResourcesCount: number;
-  categories: CategoryStat[];
-  activeCategory: string | null;
-  onSelectCategory: (category: string | null) => void;
   allTags: string[];
   selectedTags: string[];
   onToggleTag: (tag: string) => void;
@@ -29,14 +15,32 @@ interface StatsBarProps {
   setTagFilterMode: (mode: 'AND' | 'OR') => void;
   sortOption: SortOption;
   setSortOption: (sort: SortOption) => void;
+  viewMode: ViewMode;
+  setViewMode: (mode: ViewMode) => void;
+  isSelectMode: boolean;
+  onToggleSelectMode: () => void;
+  /** Set only while a search, folder or tag filter is active. */
+  onClearFilters?: () => void;
 }
 
+const SORT_LABELS: Record<SortOption, string> = {
+  newest: 'Newest',
+  oldest: 'Oldest',
+  'title-asc': 'Title A–Z',
+  'title-desc': 'Title Z–A',
+  mru: 'Recently opened',
+  'most-used': 'Most opened',
+  'least-used': 'Least opened',
+};
+
+const control =
+  'h-9 flex items-center gap-1.5 px-3 rounded-lg border text-[13px] font-medium transition-colors cursor-pointer';
+const controlIdle = 'border-zinc-800 text-zinc-300 hover:border-zinc-700 hover:text-zinc-100';
+
+/** The Vault toolbar: result count, tag filter, sort, view and multi-select on one line. */
 export const StatsBar: React.FC<StatsBarProps> = ({
   totalResources,
   filteredResourcesCount,
-  categories,
-  activeCategory,
-  onSelectCategory,
   allTags,
   selectedTags,
   onToggleTag,
@@ -45,13 +49,18 @@ export const StatsBar: React.FC<StatsBarProps> = ({
   setTagFilterMode,
   sortOption,
   setSortOption,
+  viewMode,
+  setViewMode,
+  isSelectMode,
+  onToggleSelectMode,
+  onClearFilters,
 }) => {
   const [isTagDropdownOpen, setIsTagDropdownOpen] = useState(false);
   const [tagSearch, setTagSearch] = useState('');
   const tagDropdownRef = useRef<HTMLDivElement>(null);
 
-  // Close tag dropdown on outside click
   useEffect(() => {
+    if (!isTagDropdownOpen) return;
     const handleClickOutside = (e: MouseEvent) => {
       if (tagDropdownRef.current && !tagDropdownRef.current.contains(e.target as Node)) {
         setIsTagDropdownOpen(false);
@@ -59,272 +68,203 @@ export const StatsBar: React.FC<StatsBarProps> = ({
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+  }, [isTagDropdownOpen]);
 
-  const filteredTagsList = allTags.filter((t) =>
-    t.toLowerCase().includes(tagSearch.toLowerCase().trim())
+  const filteredTagsList = allTags.filter((t) => t.toLowerCase().includes(tagSearch.toLowerCase().trim()));
+  const filtered = filteredResourcesCount !== totalResources;
+
+  const modeSwitch = (
+    <div className="flex items-center p-0.5 rounded-md border border-zinc-800">
+      {(['AND', 'OR'] as const).map((mode) => (
+        <button
+          key={mode}
+          type="button"
+          onClick={() => setTagFilterMode(mode)}
+          aria-pressed={tagFilterMode === mode}
+          title={mode === 'AND' ? 'Links must have every selected tag' : 'Links can have any selected tag'}
+          className={`h-6 px-2 rounded text-[11px] font-semibold cursor-pointer ${
+            tagFilterMode === mode ? 'bg-zinc-800 text-zinc-50' : 'text-zinc-500 hover:text-zinc-200'
+          }`}
+        >
+          {mode === 'AND' ? 'All' : 'Any'}
+        </button>
+      ))}
+    </div>
   );
 
   return (
-    <div className="mb-6 space-y-2.5">
-      {/* Upper Bar: Counts & Sort */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-zinc-900/60 p-3 sm:px-4 rounded-xl border border-zinc-800/80">
-        
-        {/* Quick Metrics */}
-        <div className="flex items-center gap-4 sm:gap-6 text-xs text-zinc-400 flex-wrap">
-          <div className="flex items-center gap-1.5 font-medium text-zinc-300">
-            <Bookmark className="w-3.5 h-3.5 text-indigo-400" />
-            <span className="font-bold text-white">{totalResources}</span> Resources
-            {filteredResourcesCount !== totalResources && (
-              <span className="text-[11px] text-indigo-400 bg-indigo-500/10 px-1.5 py-0.2 rounded border border-indigo-500/20 font-mono">
-                {filteredResourcesCount} shown
-              </span>
+    <div className="mb-5 space-y-2.5">
+      <div className="flex items-center gap-2 flex-wrap">
+        <p className="text-[13px] text-zinc-500 mr-auto tabular-nums flex items-center gap-2">
+          <span>
+            {filtered ? (
+              <>
+                <span className="text-zinc-200 font-medium">{filteredResourcesCount}</span> of {totalResources} links
+              </>
+            ) : (
+              <>
+                <span className="text-zinc-200 font-medium">{totalResources}</span> link{totalResources === 1 ? '' : 's'}
+              </>
             )}
-          </div>
-          <div className="flex items-center gap-1.5 font-medium text-zinc-300">
-            <Folder className="w-3.5 h-3.5 text-indigo-400" />
-            <span className="font-bold text-white">{categories.length}</span> Categories
-          </div>
-          <div className="flex items-center gap-1.5 font-medium text-zinc-300">
-            <TagIcon className="w-3.5 h-3.5 text-indigo-400" />
-            <span className="font-bold text-white">{allTags.length}</span> Tags
-          </div>
-        </div>
-
-        {/* Sort Selector */}
-        <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-start">
-          <span className="text-xs text-zinc-500 font-medium">Sort:</span>
-          <div className="flex items-center gap-1.5 bg-zinc-950 px-2.5 py-1.5 rounded-lg border border-zinc-800 flex-1 sm:flex-initial">
-            <ArrowUpDown className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
-            <select
-              value={sortOption}
-              onChange={(e) => setSortOption(e.target.value as SortOption)}
-              className="bg-transparent text-zinc-200 text-xs font-medium focus:outline-none cursor-pointer w-full"
-            >
-              <option value="newest" className="bg-zinc-900 text-zinc-100">Recently Added (Newest)</option>
-              <option value="oldest" className="bg-zinc-900 text-zinc-100">Oldest First</option>
-              <option value="title-asc" className="bg-zinc-900 text-zinc-100">Title (A-Z)</option>
-              <option value="title-desc" className="bg-zinc-900 text-zinc-100">Title (Z-A)</option>
-              <option value="mru" className="bg-zinc-900 text-zinc-100">Most Recently Used</option>
-              <option value="most-used" className="bg-zinc-900 text-zinc-100">Most Used (Top Clicks)</option>
-              <option value="least-used" className="bg-zinc-900 text-zinc-100">Least Used / Never Opened</option>
-            </select>
-          </div>
-        </div>
-
-      </div>
-
-      {/* Lower Filter Controls: Category Single-Select Dropdown & Tag Multi-Select Filter with AND/OR */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-zinc-900/40 p-3 sm:px-4 rounded-xl border border-zinc-800/60 text-xs">
-        
-        {/* Left Side: Category Single-Select Dropdown */}
-        <div className="flex items-center gap-2 flex-wrap">
-          <div className="flex items-center gap-1.5 text-zinc-400 font-medium">
-            <Filter className="w-3.5 h-3.5 text-indigo-400" />
-            <span className="font-semibold text-zinc-300">Category:</span>
-          </div>
-
-          <div className="relative">
-            <select
-              value={activeCategory || ''}
-              onChange={(e) => onSelectCategory(e.target.value ? e.target.value : null)}
-              className="bg-zinc-950 text-zinc-200 text-xs font-medium px-2.5 py-1.5 rounded-lg border border-zinc-800 focus:outline-none focus:border-indigo-500 transition-colors cursor-pointer"
-            >
-              <option value="" className="bg-zinc-900 text-zinc-300">
-                All Categories ({totalResources})
-              </option>
-              {categories.map((c) => (
-                <option key={c.name} value={c.name} className="bg-zinc-900 text-zinc-100">
-                  {c.name} ({c.count})
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {activeCategory && (() => {
-            const catStyle = getCategoryStyle(activeCategory);
-            return (
-              <span className={`inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-lg border ${catStyle.badge}`}>
-                <span className={`w-2 h-2 rounded-full ${catStyle.dot}`} />
-                <span>{activeCategory}</span>
-                <button
-                  type="button"
-                  onClick={() => onSelectCategory(null)}
-                  className="hover:opacity-75 transition-opacity ml-1 cursor-pointer"
-                  title="Clear category filter"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              </span>
-            );
-          })()}
-        </div>
-
-        {/* Right Side: Multi-Select Tag Filter with AND/OR Toggle */}
-        <div className="flex items-center gap-2 flex-wrap">
-          
-          {/* AND / OR Segmented Switch (Active when tags are selected) */}
-          {selectedTags.length > 1 && (
-            <div className="flex items-center bg-zinc-950 p-0.5 rounded-lg border border-zinc-800">
-              <button
-                type="button"
-                onClick={() => setTagFilterMode('AND')}
-                className={`px-2 py-0.5 rounded text-[10px] font-bold transition-all cursor-pointer ${
-                  tagFilterMode === 'AND'
-                    ? 'bg-indigo-600 text-white shadow-sm'
-                    : 'text-zinc-400 hover:text-zinc-200'
-                }`}
-                title="Resource must have ALL selected tags"
-              >
-                AND (All)
-              </button>
-              <button
-                type="button"
-                onClick={() => setTagFilterMode('OR')}
-                className={`px-2 py-0.5 rounded text-[10px] font-bold transition-all cursor-pointer ${
-                  tagFilterMode === 'OR'
-                    ? 'bg-indigo-600 text-white shadow-sm'
-                    : 'text-zinc-400 hover:text-zinc-200'
-                }`}
-                title="Resource can have ANY selected tag"
-              >
-                OR (Any)
-              </button>
-            </div>
-          )}
-
-          {/* Multi-Select Tags Dropdown Trigger */}
-          <div className="relative" ref={tagDropdownRef}>
+          </span>
+          {onClearFilters && (
             <button
               type="button"
-              onClick={() => setIsTagDropdownOpen(!isTagDropdownOpen)}
-              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-all cursor-pointer ${
-                selectedTags.length > 0
-                  ? 'bg-indigo-500/15 text-indigo-300 border-indigo-500/40 shadow-sm'
-                  : 'bg-zinc-950 text-zinc-300 border-zinc-800 hover:border-zinc-700'
-              }`}
+              onClick={onClearFilters}
+              className="text-indigo-400 hover:text-indigo-300 font-medium cursor-pointer"
             >
-              <TagIcon className="w-3.5 h-3.5 text-indigo-400" />
-              <span>
-                {selectedTags.length === 0
-                  ? 'Filter by Tags'
-                  : `${selectedTags.length} tag${selectedTags.length > 1 ? 's' : ''} selected (${tagFilterMode})`}
-              </span>
-              <ChevronDown className="w-3 h-3 text-zinc-500 ml-0.5" />
+              Clear filters
             </button>
+          )}
+        </p>
 
-            {/* Dropdown Popover (with mobile safe-viewport constraints) */}
-            {isTagDropdownOpen && (
-              <div className="absolute right-0 sm:right-0 mt-2 w-64 max-w-[calc(100vw-2.5rem)] bg-zinc-950 border border-zinc-800 rounded-xl shadow-2xl p-2.5 z-40 animate-in fade-in zoom-in-95 duration-100">
-                <div className="mb-2">
-                  <input
-                    type="text"
-                    value={tagSearch}
-                    onChange={(e) => setTagSearch(e.target.value)}
-                    placeholder="Search tags..."
-                    className="w-full px-2.5 py-1.5 bg-zinc-900 text-zinc-100 text-xs rounded-lg border border-zinc-800 focus:outline-none focus:border-indigo-500"
-                    autoFocus
-                  />
-                </div>
+        {/* Tag filter */}
+        <div className="relative" ref={tagDropdownRef}>
+          <button
+            type="button"
+            onClick={() => setIsTagDropdownOpen((o) => !o)}
+            aria-expanded={isTagDropdownOpen}
+            className={`${control} ${
+              selectedTags.length > 0 ? 'border-indigo-500/50 text-indigo-300 bg-indigo-500/10' : controlIdle
+            }`}
+          >
+            <TagIcon className="w-4 h-4" />
+            <span className="hidden sm:inline">{selectedTags.length > 0 ? `Tags · ${selectedTags.length}` : 'Tags'}</span>
+            <span className="sm:hidden">{selectedTags.length > 0 ? selectedTags.length : ''}</span>
+            <ChevronDown className="w-3.5 h-3.5 text-zinc-500" />
+          </button>
 
-                {/* AND / OR toggle in dropdown */}
-                <div className="flex items-center justify-between px-1 py-1 mb-2 border-b border-zinc-800/80 text-[11px] text-zinc-400">
-                  <span>Match condition:</span>
-                  <div className="flex items-center bg-zinc-900 rounded border border-zinc-800 p-0.5">
-                    <button
-                      type="button"
-                      onClick={() => setTagFilterMode('AND')}
-                      className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                        tagFilterMode === 'AND' ? 'bg-indigo-600 text-white' : 'text-zinc-400'
-                      }`}
-                    >
-                      AND
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setTagFilterMode('OR')}
-                      className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                        tagFilterMode === 'OR' ? 'bg-indigo-600 text-white' : 'text-zinc-400'
-                      }`}
-                    >
-                      OR
-                    </button>
-                  </div>
-                </div>
-
-                {/* Tag Checklist */}
-                <div className="max-h-48 overflow-y-auto space-y-1 pr-1">
-                  {filteredTagsList.length > 0 ? (
-                    filteredTagsList.map((tag) => {
-                      const isSelected = selectedTags.includes(tag);
-                      return (
-                        <button
-                          key={tag}
-                          type="button"
-                          onClick={() => onToggleTag(tag)}
-                          className={`w-full flex items-center justify-between px-2 py-1.5 rounded-lg text-xs transition-colors cursor-pointer ${
-                            isSelected
-                              ? 'bg-indigo-500/20 text-indigo-300 font-semibold'
-                              : 'text-zinc-300 hover:bg-zinc-900'
-                          }`}
-                        >
-                          <span className="truncate">#{tag}</span>
-                          {isSelected && <Check className="w-3.5 h-3.5 text-indigo-400" />}
-                        </button>
-                      );
-                    })
-                  ) : (
-                    <div className="py-3 text-center text-zinc-500 text-xs">No tags match search</div>
-                  )}
-                </div>
-
-                {selectedTags.length > 0 && (
-                  <div className="mt-2 pt-2 border-t border-zinc-800 flex items-center justify-between">
-                    <span className="text-[11px] text-zinc-500">{selectedTags.length} active</span>
-                    <button
-                      type="button"
-                      onClick={onClearTags}
-                      className="text-[11px] text-rose-400 hover:text-rose-300 font-medium cursor-pointer"
-                    >
-                      Clear All
-                    </button>
-                  </div>
+          {isTagDropdownOpen && (
+            <div className="absolute left-0 sm:left-auto sm:right-0 mt-2 w-64 max-w-[calc(100vw-2rem)] bg-zinc-900 border border-zinc-800 rounded-xl shadow-[0_12px_32px_-8px_rgba(0,0,0,0.35)] p-2 z-40">
+              <input
+                type="text"
+                value={tagSearch}
+                onChange={(e) => setTagSearch(e.target.value)}
+                placeholder="Find a tag"
+                aria-label="Find a tag"
+                className="w-full h-9 px-2.5 mb-2 bg-zinc-950 text-zinc-100 placeholder-zinc-500 text-base sm:text-sm rounded-lg border border-zinc-800 focus:outline-none focus:border-indigo-500"
+                autoFocus
+              />
+              <div className="flex items-center justify-between px-1 pb-2 mb-1 border-b border-zinc-800 text-xs text-zinc-500">
+                <span>Match</span>
+                {modeSwitch}
+              </div>
+              <div className="max-h-56 overflow-y-auto">
+                {filteredTagsList.length > 0 ? (
+                  filteredTagsList.map((tag) => {
+                    const isSelected = selectedTags.includes(tag);
+                    return (
+                      <button
+                        key={tag}
+                        type="button"
+                        onClick={() => onToggleTag(tag)}
+                        aria-pressed={isSelected}
+                        className={`w-full flex items-center justify-between h-8 px-2 rounded-md text-sm cursor-pointer ${
+                          isSelected ? 'text-indigo-300 bg-indigo-500/10' : 'text-zinc-300 hover:bg-zinc-800/60'
+                        }`}
+                      >
+                        <span className="truncate">#{tag}</span>
+                        {isSelected && <Check className="w-4 h-4" />}
+                      </button>
+                    );
+                  })
+                ) : (
+                  <p className="py-4 text-center text-zinc-500 text-sm">No tags match</p>
                 )}
               </div>
-            )}
-          </div>
-
-          {/* Active Tag Chips */}
-          {selectedTags.length > 0 && (
-            <div className="flex items-center gap-1.5 flex-wrap">
-              {selectedTags.map((t) => (
-                <span
-                  key={t}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-indigo-500/15 text-indigo-300 border border-indigo-500/30"
+              {selectedTags.length > 0 && (
+                <button
+                  type="button"
+                  onClick={onClearTags}
+                  className="w-full mt-1 pt-2 border-t border-zinc-800 text-xs text-zinc-400 hover:text-zinc-100 text-left px-1 cursor-pointer"
                 >
-                  #{t}
-                  <button
-                    type="button"
-                    onClick={() => onToggleTag(t)}
-                    className="hover:text-rose-300 cursor-pointer"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                </span>
-              ))}
-              <button
-                type="button"
-                onClick={onClearTags}
-                className="text-[11px] text-zinc-400 hover:text-rose-300 underline cursor-pointer ml-0.5"
-              >
-                Clear tags
-              </button>
+                  Clear {selectedTags.length} selected
+                </button>
+              )}
             </div>
           )}
-
         </div>
 
+        {/* Sort */}
+        <label className={`${control} ${controlIdle} relative`}>
+          <ArrowUpDown className="w-4 h-4 text-zinc-500" />
+          <span className="sr-only">Sort links</span>
+          <span className="hidden sm:inline pointer-events-none">{SORT_LABELS[sortOption]}</span>
+          <ChevronDown className="hidden sm:block w-3.5 h-3.5 text-zinc-500 pointer-events-none" />
+          <select
+            value={sortOption}
+            onChange={(e) => setSortOption(e.target.value as SortOption)}
+            className="absolute inset-0 opacity-0 cursor-pointer"
+          >
+            {(Object.keys(SORT_LABELS) as SortOption[]).map((opt) => (
+              <option key={opt} value={opt}>
+                {SORT_LABELS[opt]}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        {/* View */}
+        <div className="h-9 flex items-center p-0.5 rounded-lg border border-zinc-800" role="radiogroup" aria-label="Layout">
+          {([
+            ['grid', LayoutGrid, 'Cards'],
+            ['list', List, 'List'],
+          ] as const).map(([mode, Icon, label]) => (
+            <button
+              key={mode}
+              type="button"
+              role="radio"
+              aria-checked={viewMode === mode}
+              onClick={() => setViewMode(mode)}
+              title={label}
+              aria-label={label}
+              className={`w-8 h-full flex items-center justify-center rounded-md cursor-pointer transition-colors ${
+                viewMode === mode ? 'bg-zinc-800 text-zinc-50' : 'text-zinc-500 hover:text-zinc-200'
+              }`}
+            >
+              <Icon className="w-4 h-4" />
+            </button>
+          ))}
+        </div>
+
+        {/* Multi-select */}
+        <button
+          type="button"
+          onClick={onToggleSelectMode}
+          aria-pressed={isSelectMode}
+          title="Select several links (s)"
+          className={`${control} ${isSelectMode ? 'bg-indigo-600 border-indigo-600 text-white' : controlIdle}`}
+        >
+          <CheckSquare className="w-4 h-4" />
+          <span className="hidden sm:inline">{isSelectMode ? 'Done' : 'Select'}</span>
+        </button>
       </div>
+
+      {/* Active tag chips */}
+      {selectedTags.length > 0 && (
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {selectedTags.length > 1 && modeSwitch}
+          {selectedTags.map((t) => (
+            <span
+              key={t}
+              className="inline-flex items-center gap-1 h-7 pl-2.5 pr-1 rounded-full text-xs font-medium bg-indigo-500/10 text-indigo-300 border border-indigo-500/30"
+            >
+              #{t}
+              <button
+                type="button"
+                onClick={() => onToggleTag(t)}
+                className="w-5 h-5 flex items-center justify-center rounded-full hover:bg-indigo-500/20 cursor-pointer"
+                aria-label={`Remove tag ${t}`}
+              >
+                <X className="w-3 h-3" />
+              </button>
+            </span>
+          ))}
+          <button type="button" onClick={onClearTags} className="text-xs text-zinc-500 hover:text-zinc-200 px-1 cursor-pointer">
+            Clear
+          </button>
+        </div>
+      )}
     </div>
   );
 };
